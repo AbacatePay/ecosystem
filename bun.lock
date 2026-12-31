@@ -14,7 +14,7 @@
     },
     "packages/adapters": {
       "name": "@abacatepay/adapters",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "dependencies": {
         "@abacatepay/zod": "^2.1.0",
       },
@@ -37,9 +37,9 @@
     },
     "packages/elysia": {
       "name": "@abacatepay/elysia",
-      "version": "2.0.3",
+      "version": "2.1.0",
       "dependencies": {
-        "@abacatepay/adapters": "^2.0.0",
+        "@abacatepay/adapters": "^2.2.0",
       },
       "devDependencies": {
         "@biomejs/biome": "^2.3.11",
@@ -62,9 +62,9 @@
     },
     "packages/express": {
       "name": "@abacatepay/express",
-      "version": "2.0.3",
+      "version": "2.1.0",
       "dependencies": {
-        "@abacatepay/adapters": "^2.0.0",
+        "@abacatepay/adapters": "^2.2.0",
       },
       "devDependencies": {
         "@biomejs/biome": "^2.3.11",
@@ -77,9 +77,9 @@
     },
     "packages/fastify": {
       "name": "@abacatepay/fastify",
-      "version": "2.0.3",
+      "version": "2.1.0",
       "dependencies": {
-        "@abacatepay/adapters": "^2.0.0",
+        "@abacatepay/adapters": "^2.2.0",
       },
       "devDependencies": {
         "@biomejs/biome": "^2.3.11",
@@ -91,9 +91,9 @@
     },
     "packages/hono": {
       "name": "@abacatepay/hono",
-      "version": "2.0.3",
+      "version": "2.1.0",
       "dependencies": {
-        "@abacatepay/adapters": "^2.0.0",
+        "@abacatepay/adapters": "^2.2.0",
       },
       "devDependencies": {
         "@biomejs/biome": "^2.3.11",
@@ -127,9 +127,9 @@
     },
     "packages/supabase": {
       "name": "@abacatepay/supabase",
-      "version": "2.0.3",
+      "version": "2.1.0",
       "dependencies": {
-        "@abacatepay/adapters": "^2.0.0",
+        "@abacatepay/adapters": "^2.2.0",
       },
       "devDependencies": {
         "@biomejs/biome": "^2.3.11",

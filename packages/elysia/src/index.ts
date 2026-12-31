@@ -1,7 +1,6 @@
 import {
 	dispatch,
-	parse,
-	verify,
+	receive,
 	type WebhookOptions,
 } from '@abacatepay/adapters/webhooks';
 import { type Context, status } from 'elysia';
@@ -30,24 +29,19 @@ export const Webhooks = (options: WebhookOptions): WebhooksResult => {
 		ok: true,
 		error: null,
 		handler: async (context: Context) => {
-			if (context.query.webhookSecret !== options.secret)
-				return status('Unauthorized', { error: 'Unauthorized' });
+			const received = receive(
+				{
+					raw: await context.request.text(),
+					webhookSecret: context.query.webhookSecret,
+					header: (name) => context.headers[name],
+				},
+				options.secret,
+			);
 
-			const signature = context.headers['x-webhook-signature'];
+			if (!received.ok)
+				return status(received.status, { error: received.error });
 
-			if (!signature)
-				return status('Bad Request', { error: 'Missing signature' });
-
-			const raw = await context.request.text();
-
-			if (!verify(raw, signature))
-				return status('Unauthorized', { error: 'Invalid signature' });
-
-			const { data, success } = parse(context.body);
-
-			if (!success) return status('Bad Request', { error: 'Invalid payload' });
-
-			await dispatch(data, options);
+			await dispatch(received.data, options);
 		},
 	};
 };

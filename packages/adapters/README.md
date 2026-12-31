@@ -37,8 +37,7 @@ O pacote depende apenas dos tipos oficiais da AbacatePay.
 
 ```ts
 import {
-    parse,
-	verify,
+	receive,
 	dispatch,
 } from '@abacatepay/adapters/webhooks';
 ```
@@ -55,26 +54,20 @@ O fluxo padrão de um webhook é sempre o mesmo:
 4. Disparar o handler correto
 
 ```ts
-const { ABACATEPAY_WEBHOOK_SECRET } = process.env;
+const received = receive(
+	{
+		raw: rawBody, // o corpo como chegou, antes de qualquer JSON.parse
+		webhookSecret: query.webhookSecret,
+		header: (name) => headers[name],
+	},
+	process.env.ABACATEPAY_WEBHOOK_SECRET,
+);
 
-if (query.webhookSecret !== ABACATEPAY_WEBHOOK_SECRET) {
-    throw new Error('Invalid secret');
+if (!received.ok) {
+	return respond(received.status, { error: received.error });
 }
 
-const raw = '...';
-const signature = '...';
-
-if (!verify(raw, signature)) {
-	throw new Error('Invalid signature');
-}
-
-const parsed = parse(JSON.parse(raw));
-
-if (!parsed.success) {
-    throw parsed.error;
-};
-
-await dispatch(parsed.data, {
+await dispatch(received.data, {
 	onPayload({ event }) {
 		console.log('Evento recebido:', event);
 	},
@@ -91,6 +84,8 @@ await dispatch(parsed.data, {
 ```
 
 <div align="center">
+
+O `receive` aceita os dois formatos de entrega: o antigo (`?webhookSecret=` e `X-Webhook-Signature`) e o [Standard Webhooks](https://www.standardwebhooks.com), usado nos webhooks criados a partir de 01/03/2027. O evento chega igual nos dois.
 
 Nota, caso exista algum handler para o evento específico, ele será usado, caso contrário, o handler `onPayload` será usado.
 

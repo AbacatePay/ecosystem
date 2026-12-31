@@ -95,3 +95,66 @@ describe('Webhooks', () => {
 		expect(dispatched).toBe(true);
 	});
 });
+
+const secret = `whsec_${Buffer.from('0123456789abcdef0123456789abcdef').toString('base64')}`;
+
+const withdraw = {
+	id: 'tran_1',
+	amount: 1000,
+	status: 'COMPLETE',
+	method: 'PIX',
+	platformFee: 80,
+	receiptUrl: null,
+	externalId: null,
+	createdAt: '2027-03-01T12:00:00.000Z',
+	updatedAt: '2027-03-01T12:00:00.000Z',
+	endToEndIdentifier: null,
+};
+
+const standardDelivery = () => {
+	const body = JSON.stringify({
+		type: 'payout.completed',
+		timestamp: '2027-03-01T12:00:00.000Z',
+		apiVersion: 2,
+		devMode: false,
+		data: { withdraw },
+	});
+	const timestamp = String(Math.floor(Date.now() / 1000));
+	const signature = createHmac(
+		'sha256',
+		Buffer.from(secret.slice('whsec_'.length), 'base64'),
+	)
+		.update(`log_9.${timestamp}.${body}`)
+		.digest('base64');
+
+	return {
+		body,
+		headers: {
+			'content-type': 'application/json',
+			'webhook-id': 'log_9',
+			'webhook-timestamp': timestamp,
+			'webhook-signature': `v1,${signature}`,
+		},
+	};
+};
+
+describe('Standard Webhooks', () => {
+	test('dispatches a delivery without the webhookSecret query param', async () => {
+		const ids: string[] = [];
+		const { ok, handler } = Webhooks({
+			secret,
+			onPayoutCompleted: ({ id }) => ids.push(id),
+		});
+		if (!ok) throw new Error('expected ok');
+
+		const { body, headers } = standardDelivery();
+		const res = mockRes();
+		await handler(
+			{ query: {}, headers, body: Buffer.from(body) } as never,
+			res as never,
+		);
+
+		expect(res.statusCode).toBe(204);
+		expect(ids).toEqual(['log_9']);
+	});
+});

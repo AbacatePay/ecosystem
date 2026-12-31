@@ -4,6 +4,12 @@ All notable changes to `@abacatepay/supabase` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.1.0] - 2026-12-31
+
+### Added
+
+- Standard Webhooks deliveries, the format of webhooks created from 2027-03-01 09:00 (Brasília). The format is detected from the headers and the handlers receive the same event in both. Requires `@abacatepay/adapters` `^2.2.0`.
+
 ## [2.0.3] - 2026-07-27
 
 ### Fixed
