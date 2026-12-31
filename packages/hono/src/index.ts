@@ -1,17 +1,15 @@
 import {
 	dispatch,
-	parse,
-	verify,
+	receive,
 	type WebhookOptions,
 } from '@abacatepay/adapters/webhooks';
 import type { Context } from 'hono';
 
-const BAD_REQUEST_STATUS_CODE = 400;
-const UNAUTHORIZED_STATUS_CODE = 401;
+const NO_CONTENT_STATUS_CODE = 204;
 
 export { version } from './version.js';
 
-export type WebhooksHandler = (ctx: Context) => Promise<Response | undefined>;
+export type WebhooksHandler = (ctx: Context) => Promise<Response>;
 
 /**
  * Result of {@link Webhooks}. Never throws — a missing secret resolves to
@@ -29,41 +27,21 @@ export const Webhooks = (options: WebhookOptions): WebhooksResult => {
 		ok: true,
 		error: null,
 		handler: async (ctx: Context) => {
-			const webhookSecret = ctx.req.query('webhookSecret');
+			const received = receive(
+				{
+					raw: await ctx.req.text(),
+					webhookSecret: ctx.req.query('webhookSecret'),
+					header: (name) => ctx.req.header(name),
+				},
+				options.secret,
+			);
 
-			if (webhookSecret !== options.secret)
-				return ctx.json({ error: 'Unauthorized' }, UNAUTHORIZED_STATUS_CODE);
+			if (!received.ok)
+				return ctx.json({ error: received.error }, received.status);
 
-			const signature = ctx.req.header('x-webhook-signature');
+			await dispatch(received.data, options);
 
-			if (!signature)
-				return ctx.json(
-					{ error: 'Missing signature' },
-					BAD_REQUEST_STATUS_CODE,
-				);
-
-			const raw = await ctx.req.text();
-
-			if (!verify(raw, signature))
-				return ctx.json(
-					{ error: 'Invalid signature' },
-					UNAUTHORIZED_STATUS_CODE,
-				);
-
-			let parsed: unknown;
-
-			try {
-				parsed = JSON.parse(raw);
-			} catch {
-				return ctx.json({ error: 'Invalid JSON' }, BAD_REQUEST_STATUS_CODE);
-			}
-
-			const { success, data } = parse(parsed);
-
-			if (!success)
-				return ctx.json({ error: 'Invalid payload' }, BAD_REQUEST_STATUS_CODE);
-
-			await dispatch(data, options);
+			return ctx.body(null, NO_CONTENT_STATUS_CODE);
 		},
 	};
 };

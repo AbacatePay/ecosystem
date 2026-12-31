@@ -4,6 +4,13 @@ All notable changes to `@abacatepay/adapters` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.0] - 2026-12-31
+
+### Added
+
+- `receive()` authenticates and parses a delivery in either format: Standard Webhooks (`webhook-id`, `webhook-timestamp` and `webhook-signature`), used by webhooks created from 2027-03-01 09:00 (Brasília), or the legacy one. A Standard Webhooks body reaches the handlers in the legacy shape: `event` is its `type` and `id` is the `webhook-id` header.
+- `verifyStandard()` checks a Standard Webhooks signature, and refuses a `webhook-timestamp` more than 5 minutes away.
+
 ## [2.1.0] - 2026-10-12
 
 ### Fixed

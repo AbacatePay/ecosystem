@@ -1,13 +1,10 @@
 import {
 	dispatch,
-	parse,
-	verify,
+	receive,
 	type WebhookOptions,
 } from '@abacatepay/adapters/webhooks';
 import type { Request, Response } from 'express';
 
-const BAD_REQUEST_STATUS_CODE = 400;
-const UNAUTHORIZED_STATUS_CODE = 401;
 const NO_CONTENT_STATUS_CODE = 204;
 
 export { version } from './version.js';
@@ -33,52 +30,19 @@ export const Webhooks = (options: WebhookOptions): WebhooksResult => {
 		ok: true,
 		error: null,
 		handler: async (req: Request, res: Response) => {
-			const { webhookSecret } = req.query;
+			const received = receive(
+				{
+					raw: Buffer.isBuffer(req.body) ? req.body.toString('utf8') : null,
+					webhookSecret: req.query.webhookSecret,
+					header: (name) => req.headers[name],
+				},
+				options.secret,
+			);
 
-			if (webhookSecret !== options.secret)
-				return res
-					.status(UNAUTHORIZED_STATUS_CODE)
-					.json({ error: 'Unauthorized' });
+			if (!received.ok)
+				return res.status(received.status).json({ error: received.error });
 
-			const signature = req.headers['x-webhook-signature'];
-
-			if (typeof signature !== 'string')
-				return res
-					.status(BAD_REQUEST_STATUS_CODE)
-					.json({ error: 'Missing signature' });
-
-			const { body } = req;
-
-			if (!Buffer.isBuffer(body))
-				return res
-					.status(BAD_REQUEST_STATUS_CODE)
-					.json({ error: 'Invalid raw body' });
-
-			const raw = body.toString('utf8');
-
-			if (!verify(raw, signature))
-				return res
-					.status(UNAUTHORIZED_STATUS_CODE)
-					.json({ error: 'Invalid signature' });
-
-			let parsed: unknown;
-
-			try {
-				parsed = JSON.parse(raw);
-			} catch {
-				return res
-					.status(BAD_REQUEST_STATUS_CODE)
-					.json({ error: 'Invalid JSON' });
-			}
-
-			const { data, success } = parse(parsed);
-
-			if (!success)
-				return res
-					.status(BAD_REQUEST_STATUS_CODE)
-					.json({ error: 'Invalid payload' });
-
-			await dispatch(data, options);
+			await dispatch(received.data, options);
 
 			return res.status(NO_CONTENT_STATUS_CODE).send();
 		},

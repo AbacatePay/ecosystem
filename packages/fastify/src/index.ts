@@ -1,13 +1,10 @@
 import {
 	dispatch,
-	parse,
-	verify,
+	receive,
 	type WebhookOptions,
 } from '@abacatepay/adapters/webhooks';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
-const BAD_REQUEST_STATUS_CODE = 400;
-const UNAUTHORIZED_STATUS_CODE = 401;
 const NO_CONTENT_STATUS_CODE = 204;
 
 export { version } from './version.js';
@@ -35,48 +32,19 @@ export const Webhooks = (options: WebhookOptions): WebhooksResult => {
 		handler: async (req: FastifyRequest, reply: FastifyReply) => {
 			const { webhookSecret } = req.query as Record<string, string | undefined>;
 
-			if (webhookSecret !== options.secret)
-				return reply
-					.status(UNAUTHORIZED_STATUS_CODE)
-					.send({ error: 'Unauthorized' });
+			const received = receive(
+				{
+					raw: req.body,
+					webhookSecret,
+					header: (name) => req.headers[name],
+				},
+				options.secret,
+			);
 
-			const signature = req.headers['x-webhook-signature'];
+			if (!received.ok)
+				return reply.status(received.status).send({ error: received.error });
 
-			if (typeof signature !== 'string')
-				return reply
-					.status(BAD_REQUEST_STATUS_CODE)
-					.send({ error: 'Missing signature' });
-
-			const { body } = req;
-
-			if (typeof body !== 'string')
-				return reply
-					.status(BAD_REQUEST_STATUS_CODE)
-					.send({ error: 'Invalid raw body' });
-
-			if (!verify(body, signature))
-				return reply
-					.status(UNAUTHORIZED_STATUS_CODE)
-					.send({ error: 'Invalid signature' });
-
-			let parsed: unknown;
-
-			try {
-				parsed = JSON.parse(body);
-			} catch {
-				return reply
-					.status(BAD_REQUEST_STATUS_CODE)
-					.send({ error: 'Invalid JSON' });
-			}
-
-			const { data, success } = parse(parsed);
-
-			if (!success)
-				return reply
-					.status(BAD_REQUEST_STATUS_CODE)
-					.send({ error: 'Invalid payload' });
-
-			await dispatch(data, options);
+			await dispatch(received.data, options);
 
 			return reply.status(NO_CONTENT_STATUS_CODE).send();
 		},

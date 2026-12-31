@@ -5,6 +5,16 @@ export const parse = (
 ): ReturnType<typeof WebhookEvent.safeParse> => WebhookEvent.safeParse(value);
 
 export { dispatch } from './dispatch';
-export { ABACATEPAY_SHARED_KEY, verify } from './signature';
+export {
+	type ReceivedWebhook,
+	receive,
+	type WebhookDelivery,
+} from './receive';
+export {
+	ABACATEPAY_SHARED_KEY,
+	type StandardWebhookHeaders,
+	verify,
+	verifyStandard,
+} from './signature';
 
 export * from './types';

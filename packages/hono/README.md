@@ -58,6 +58,7 @@ app.post('/webhooks/abacatepay', handler);
 </div>
 
 - Verificação automática da assinatura do webhook
+- Aceita o formato antigo e o [Standard Webhooks](https://www.standardwebhooks.com), usado nos webhooks criados a partir de 01/03/2027
 - Comparação segura do webhook secret
 - Payload validado antes de chegar ao seu handler
 - Nenhum acesso direto à API key
