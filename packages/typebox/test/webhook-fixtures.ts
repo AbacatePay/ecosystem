@@ -337,6 +337,43 @@ export const transferCompleted = {
 	},
 };
 
+// A payer without a bank comes with `name: null` and no `ispb`.
+export const pixKeyReceived = {
+	id: 'log_1',
+	event: 'pix_key.received',
+	apiVersion: 2,
+	devMode: false,
+	data: {
+		pixKey: {
+			id: 'tran_1',
+			amount: 100,
+			fee: 80,
+			status: 'COMPLETE',
+			endToEndId: 'E00000000202610271332s0000000001',
+			receiptUrl: 'https://app.abacatepay.com/receipt/tran_1',
+			createdAt: '2026-10-27T13:32:34.077Z',
+		},
+		payer: {
+			name: 'Maria Silva',
+			taxId: '529.***.247-**',
+			bank: { name: null },
+		},
+	},
+};
+
+export const pixKeyRefunded = {
+	...pixKeyReceived,
+	event: 'pix_key.refunded',
+	data: {
+		pixKey: { ...pixKeyReceived.data.pixKey, status: 'REFUNDED' },
+		payer: {
+			...pixKeyReceived.data.payer,
+			bank: { ispb: '00000000', name: 'BANCO EXEMPLO' },
+		},
+		reason: 'Refund completed',
+	},
+};
+
 /**
  * Every legacy body above, keyed by a readable name.
  */
@@ -353,6 +390,8 @@ export const legacyBodies = {
 	payoutCompleted,
 	payoutFailed,
 	transferCompleted,
+	pixKeyReceived,
+	pixKeyRefunded,
 };
 
 /**

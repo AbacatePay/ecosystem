@@ -4,6 +4,16 @@ All notable changes to `@abacatepay/adapters` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.3.0] - 2026-12-31
+
+### Fixed
+
+- `pix_key.received` and `pix_key.refunded` reach a handler. They were answered with 400, which AbacatePay does not retry, and the events were lost. Requires `@abacatepay/zod` `^2.2.0`.
+
+### Added
+
+- `onPixKeyReceived` and `onPixKeyRefunded` handlers.
+
 ## [2.2.0] - 2026-12-31
 
 ### Added

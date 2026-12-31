@@ -27,6 +27,8 @@ export const WebhookEventType = StringEnum(
 		'payout.failed',
 		'transfer.completed',
 		'transfer.failed',
+		'pix_key.received',
+		'pix_key.refunded',
 	],
 	'Webhook event type. `checkout.lost` and `transparent.lost` can be subscribed to but are never sent.',
 ).meta({ example: 'checkout.completed' });
@@ -728,6 +730,60 @@ const WebhookPayoutEventData = z.looseObject({ withdraw: WebhookPayout });
 const WebhookTransferEventData = z.looseObject({ transfer: WebhookTransfer });
 
 /**
+ * Pix received in the store's own key, sent in `pix_key.*` events.
+ */
+export const WebhookPixKeyPayment = z.looseObject({
+	id: z
+		.string()
+		.describe('Unique transaction identifier.')
+		.meta({ example: 'tran_123' }),
+	amount: z.number().describe('Amount received in cents.'),
+	fee: z.number().describe('Fee in cents.'),
+	status: WebhookTransactionStatus,
+	endToEndId: nullableString('PIX end-to-end identifier.'),
+	receiptUrl: nullableString('Receipt URL.'),
+	createdAt: dateString('Date and time the Pix was received'),
+});
+
+/**
+ * Pix received in the store's own key, sent in `pix_key.*` events.
+ */
+export type WebhookPixKeyPayment = z.infer<typeof WebhookPixKeyPayment>;
+
+/**
+ * Who sent the Pix, in `pix_key.*` events.
+ */
+export const WebhookPixKeyPayer = z.looseObject({
+	name: nullableString('Payer name.'),
+	taxId: nullableString('Masked CPF or CNPJ.'),
+	bank: z
+		.looseObject({
+			ispb: nullableString('ISPB of the bank.').optional(),
+			name: nullableString('Name of the bank.'),
+		})
+		.nullable()
+		.describe('Bank of the payer.'),
+});
+
+/**
+ * Who sent the Pix, in `pix_key.*` events.
+ */
+export type WebhookPixKeyPayer = z.infer<typeof WebhookPixKeyPayer>;
+
+/**
+ * Data of the `pix_key.*` events.
+ */
+export const WebhookPixKeyEventData = z.looseObject({
+	pixKey: WebhookPixKeyPayment,
+	payer: WebhookPixKeyPayer,
+});
+
+/**
+ * Data of the `pix_key.*` events.
+ */
+export type WebhookPixKeyEventData = z.infer<typeof WebhookPixKeyEventData>;
+
+/**
  * Body of a webhook delivered with the legacy scheme (`X-Webhook-Signature` header and
  * `?webhookSecret=` in the URL).
  *
@@ -790,6 +846,7 @@ export const BaseStandardWebhookEvent = <
 
 const checkoutReasonData = WebhookCheckoutEventData.extend({ reason });
 const transparentReasonData = WebhookTransparentEventData.extend({ reason });
+const pixKeyReasonData = WebhookPixKeyEventData.extend({ reason });
 
 /**
  * https://docs.abacatepay.com/pages/webhooks/events/checkout
@@ -1036,6 +1093,36 @@ export type WebhookTransferFailedEvent = z.infer<
 >;
 
 /**
+ * https://docs.abacatepay.com/pages/webhooks/events/pix-key
+ */
+export const WebhookPixKeyReceivedEvent = BaseWebhookEvent(
+	'pix_key.received',
+	WebhookPixKeyEventData,
+);
+
+/**
+ * https://docs.abacatepay.com/pages/webhooks/events/pix-key
+ */
+export type WebhookPixKeyReceivedEvent = z.infer<
+	typeof WebhookPixKeyReceivedEvent
+>;
+
+/**
+ * https://docs.abacatepay.com/pages/webhooks/events/pix-key
+ */
+export const WebhookPixKeyRefundedEvent = BaseWebhookEvent(
+	'pix_key.refunded',
+	pixKeyReasonData,
+);
+
+/**
+ * https://docs.abacatepay.com/pages/webhooks/events/pix-key
+ */
+export type WebhookPixKeyRefundedEvent = z.infer<
+	typeof WebhookPixKeyRefundedEvent
+>;
+
+/**
  * Events that can be subscribed to but are never sent.
  *
  * @deprecated AbacatePay does not send `checkout.lost` or `transparent.lost`: a lost dispute
@@ -1085,6 +1172,8 @@ export const WebhookEvent = z.discriminatedUnion('event', [
 	WebhookPayoutFailedEvent,
 	WebhookTransferCompletedEvent,
 	WebhookTransferFailedEvent,
+	WebhookPixKeyReceivedEvent,
+	WebhookPixKeyRefundedEvent,
 	WebhookUndocumentedEvent,
 ]);
 
@@ -1139,6 +1228,8 @@ export const StandardWebhookEvent = z.discriminatedUnion('type', [
 	BaseStandardWebhookEvent('payout.failed', WebhookPayoutEventData),
 	BaseStandardWebhookEvent('transfer.completed', WebhookTransferEventData),
 	BaseStandardWebhookEvent('transfer.failed', WebhookTransferEventData),
+	BaseStandardWebhookEvent('pix_key.received', WebhookPixKeyEventData),
+	BaseStandardWebhookEvent('pix_key.refunded', pixKeyReasonData),
 ]);
 
 /**

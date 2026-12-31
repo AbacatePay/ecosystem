@@ -41,5 +41,9 @@ export const dispatch = (data: WebhookEvent, options: WebhookOptions) => {
 			return (options.onTransferCompleted ?? onPayload)?.(data);
 		case 'transfer.failed':
 			return (options.onTransferFailed ?? onPayload)?.(data);
+		case 'pix_key.received':
+			return (options.onPixKeyReceived ?? onPayload)?.(data);
+		case 'pix_key.refunded':
+			return (options.onPixKeyRefunded ?? onPayload)?.(data);
 	}
 };

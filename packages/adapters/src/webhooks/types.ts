@@ -5,6 +5,8 @@ import type {
 	WebhookEvent,
 	WebhookPayoutCompletedEvent,
 	WebhookPayoutFailedEvent,
+	WebhookPixKeyReceivedEvent,
+	WebhookPixKeyRefundedEvent,
 	WebhookSubscriptionCancelledEvent,
 	WebhookSubscriptionCompletedEvent,
 	WebhookSubscriptionPaymentFailedEvent,
@@ -116,4 +118,12 @@ export interface WebhookOptions {
 	 * Function to execute when a `transfer.failed` event is triggered
 	 */
 	onTransferFailed?(data: WebhookTransferFailedEvent): unknown;
+	/**
+	 * Function to execute when a `pix_key.received` event is triggered
+	 */
+	onPixKeyReceived?(data: WebhookPixKeyReceivedEvent): unknown;
+	/**
+	 * Function to execute when a `pix_key.refunded` event is triggered
+	 */
+	onPixKeyRefunded?(data: WebhookPixKeyRefundedEvent): unknown;
 }

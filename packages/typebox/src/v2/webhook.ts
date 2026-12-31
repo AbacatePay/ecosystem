@@ -27,6 +27,8 @@ export const WebhookEventType = StringEnum(
 		'payout.failed',
 		'transfer.completed',
 		'transfer.failed',
+		'pix_key.received',
+		'pix_key.refunded',
 	],
 	{
 		examples: ['checkout.completed'],
@@ -739,6 +741,63 @@ const WebhookPayoutEventData = t.Object({ withdraw: WebhookPayout });
 const WebhookTransferEventData = t.Object({ transfer: WebhookTransfer });
 
 /**
+ * Pix received in the store's own key, sent in `pix_key.*` events.
+ */
+export const WebhookPixKeyPayment = t.Object({
+	id: t.String({
+		description: 'Unique transaction identifier.',
+		examples: ['tran_123'],
+	}),
+	amount: t.Number({ description: 'Amount received in cents.' }),
+	fee: t.Number({ description: 'Fee in cents.' }),
+	status: WebhookTransactionStatus,
+	endToEndId: NullableString('PIX end-to-end identifier.'),
+	receiptUrl: NullableString('Receipt URL.'),
+	createdAt: DateString('Date and time the Pix was received'),
+});
+
+/**
+ * Pix received in the store's own key, sent in `pix_key.*` events.
+ */
+export type WebhookPixKeyPayment = Static<typeof WebhookPixKeyPayment>;
+
+/**
+ * Who sent the Pix, in `pix_key.*` events.
+ */
+export const WebhookPixKeyPayer = t.Object({
+	name: NullableString('Payer name.'),
+	taxId: NullableString('Masked CPF or CNPJ.'),
+	bank: t.Union(
+		[
+			t.Object({
+				ispb: t.Optional(NullableString('ISPB of the bank.')),
+				name: NullableString('Name of the bank.'),
+			}),
+			t.Null(),
+		],
+		{ description: 'Bank of the payer.' },
+	),
+});
+
+/**
+ * Who sent the Pix, in `pix_key.*` events.
+ */
+export type WebhookPixKeyPayer = Static<typeof WebhookPixKeyPayer>;
+
+/**
+ * Data of the `pix_key.*` events.
+ */
+export const WebhookPixKeyEventData = t.Object({
+	pixKey: WebhookPixKeyPayment,
+	payer: WebhookPixKeyPayer,
+});
+
+/**
+ * Data of the `pix_key.*` events.
+ */
+export type WebhookPixKeyEventData = Static<typeof WebhookPixKeyEventData>;
+
+/**
  * Body of a webhook delivered with the legacy scheme (`X-Webhook-Signature` header and
  * `?webhookSecret=` in the URL).
  *
@@ -803,6 +862,10 @@ const checkoutReasonData = t.Object({
 
 const transparentReasonData = t.Object({
 	...WebhookTransparentEventData.properties,
+	reason,
+});
+const pixKeyReasonData = t.Object({
+	...WebhookPixKeyEventData.properties,
 	reason,
 });
 
@@ -1051,6 +1114,36 @@ export type WebhookTransferFailedEvent = Static<
 >;
 
 /**
+ * https://docs.abacatepay.com/pages/webhooks/events/pix-key
+ */
+export const WebhookPixKeyReceivedEvent = BaseWebhookEvent(
+	'pix_key.received',
+	WebhookPixKeyEventData,
+);
+
+/**
+ * https://docs.abacatepay.com/pages/webhooks/events/pix-key
+ */
+export type WebhookPixKeyReceivedEvent = Static<
+	typeof WebhookPixKeyReceivedEvent
+>;
+
+/**
+ * https://docs.abacatepay.com/pages/webhooks/events/pix-key
+ */
+export const WebhookPixKeyRefundedEvent = BaseWebhookEvent(
+	'pix_key.refunded',
+	pixKeyReasonData,
+);
+
+/**
+ * https://docs.abacatepay.com/pages/webhooks/events/pix-key
+ */
+export type WebhookPixKeyRefundedEvent = Static<
+	typeof WebhookPixKeyRefundedEvent
+>;
+
+/**
  * Events that can be subscribed to but are never sent.
  *
  * @deprecated AbacatePay does not send `checkout.lost` or `transparent.lost`: a lost dispute
@@ -1098,6 +1191,8 @@ export const WebhookEvent = t.Union([
 	WebhookPayoutFailedEvent,
 	WebhookTransferCompletedEvent,
 	WebhookTransferFailedEvent,
+	WebhookPixKeyReceivedEvent,
+	WebhookPixKeyRefundedEvent,
 	WebhookUndocumentedEvent,
 ]);
 
@@ -1152,6 +1247,8 @@ export const StandardWebhookEvent = t.Union([
 	BaseStandardWebhookEvent('payout.failed', WebhookPayoutEventData),
 	BaseStandardWebhookEvent('transfer.completed', WebhookTransferEventData),
 	BaseStandardWebhookEvent('transfer.failed', WebhookTransferEventData),
+	BaseStandardWebhookEvent('pix_key.received', WebhookPixKeyEventData),
+	BaseStandardWebhookEvent('pix_key.refunded', pixKeyReasonData),
 ]);
 
 /**
