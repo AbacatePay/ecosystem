@@ -14,9 +14,9 @@
     },
     "packages/adapters": {
       "name": "@abacatepay/adapters",
-      "version": "2.2.0",
+      "version": "2.3.0",
       "dependencies": {
-        "@abacatepay/zod": "^2.1.0",
+        "@abacatepay/zod": "^2.2.0",
       },
       "devDependencies": {
         "@biomejs/biome": "^2.3.11",
@@ -138,7 +138,7 @@
     },
     "packages/typebox": {
       "name": "@abacatepay/typebox",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "devDependencies": {
         "@biomejs/biome": "^2.3.11",
         "dts-bundle-generator": "^9.5.1",
@@ -160,7 +160,7 @@
     },
     "packages/zod": {
       "name": "@abacatepay/zod",
-      "version": "2.1.0",
+      "version": "2.2.0",
       "devDependencies": {
         "@biomejs/biome": "^2.3.11",
         "dts-bundle-generator": "^9.5.1",

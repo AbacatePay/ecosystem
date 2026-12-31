@@ -4,6 +4,16 @@ All notable changes to `@abacatepay/zod` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.2.0] - 2026-12-31
+
+### Fixed
+
+- `WebhookEvent`, `StandardWebhookEvent` and `WebhookEventType` accept `pix_key.received` and `pix_key.refunded`, sent for a Pix received in the store's own key. They were rejected, so the events were lost.
+
+### Added
+
+- `WebhookPixKeyReceivedEvent`, `WebhookPixKeyRefundedEvent`, `WebhookPixKeyEventData`, `WebhookPixKeyPayment` and `WebhookPixKeyPayer`.
+
 ## [2.1.0] - 2026-10-12
 
 ### Fixed

@@ -197,4 +197,42 @@ describe('dispatch', () => {
 
 		expect(retryNumber).toBe(3);
 	});
+
+	test('routes pix_key.* to their own handlers', () => {
+		const calls: string[] = [];
+
+		for (const name of ['pix_key.received', 'pix_key.refunded']) {
+			const event = parse({
+				id: 'log_1',
+				event: name,
+				apiVersion: 2,
+				devMode: false,
+				data: {
+					pixKey: {
+						id: 'tran_1',
+						amount: 100,
+						fee: 80,
+						status: name === 'pix_key.received' ? 'COMPLETE' : 'REFUNDED',
+						endToEndId: null,
+						receiptUrl: 'https://app.abacatepay.com/receipt/tran_1',
+						createdAt: '2026-10-27T13:32:34.077Z',
+					},
+					payer: { name: null, taxId: null, bank: { name: null } },
+					reason: 'Refund completed',
+				},
+			});
+
+			expect(event.success).toBe(true);
+			if (!event.success) return;
+
+			dispatch(event.data, {
+				secret: 'whsec_test',
+				onPixKeyReceived: () => calls.push('received'),
+				onPixKeyRefunded: () => calls.push('refunded'),
+				onPayload: () => calls.push('payload'),
+			});
+		}
+
+		expect(calls).toEqual(['received', 'refunded']);
+	});
 });
